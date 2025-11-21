@@ -1,4 +1,6 @@
+import 'react-native-get-random-values';
 import CryptoJS from 'crypto-js';
+import * as Crypto from 'expo-crypto';
 
 const MAGIC = 'MYENC1';
 const VERSION = 1;
