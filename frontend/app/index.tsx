@@ -36,25 +36,29 @@ export default function Index() {
   }, []);
 
   const initializeApp = async () => {
-    // Get device UUID
-    const uuid = await getDeviceId();
-    setDeviceId(uuid);
-    
-    // Enable screenshot prevention
     try {
-      await preventScreenCaptureAsync();
+      // Get device UUID
+      const uuid = await getDeviceId();
+      setDeviceId(uuid);
+      
+      // Enable screenshot prevention
+      try {
+        await preventScreenCaptureAsync();
+      } catch (error) {
+        console.log('Screenshot prevention not available on this platform');
+      }
+      
+      // Create secure directory
+      const dirInfo = await FileSystem.getInfoAsync(SECURE_DIR);
+      if (!dirInfo.exists) {
+        await FileSystem.makeDirectoryAsync(SECURE_DIR, { intermediates: true });
+      }
+      
+      // Load existing files
+      await loadMatFiles();
     } catch (error) {
-      console.log('Screenshot prevention not available on this platform');
+      console.error('Initialization error:', error);
     }
-    
-    // Create secure directory
-    const dirInfo = await FileSystem.getInfoAsync(SECURE_DIR);
-    if (!dirInfo.exists) {
-      await FileSystem.makeDirectoryAsync(SECURE_DIR, { intermediates: true });
-    }
-    
-    // Load existing files
-    await loadMatFiles();
   };
 
   const getDeviceId = async (): Promise<string> => {
