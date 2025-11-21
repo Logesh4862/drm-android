@@ -122,7 +122,7 @@ async function decryptAESGCMWebCrypto(
     
     // Convert to string
     const decoder = new TextDecoder();
-    return decoder.toString(decrypted);
+    return decoder.decode(decrypted);
   } catch (error) {
     console.error('Web Crypto decryption error:', error);
     return null;
