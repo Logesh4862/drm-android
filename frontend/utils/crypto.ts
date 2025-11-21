@@ -192,14 +192,7 @@ export async function decryptMatFile(
     // Derive key using PBKDF2
     const saltWords = hexToWordArray(metadata.salt);
     const keyWords = deriveKey(password, saltWords);
-    const keyBytes = new Uint8Array(
-      CryptoJS.enc.Hex.parse(keyWords.toString(CryptoJS.enc.Hex)).words.map((word: number) => [
-        (word >>> 24) & 0xff,
-        (word >>> 16) & 0xff,
-        (word >>> 8) & 0xff,
-        word & 0xff
-      ]).flat()
-    );
+    const keyBytes = wordArrayToUint8Array(keyWords);
     
     // Decrypt using Web Crypto API
     const ivBytes = new Uint8Array(
