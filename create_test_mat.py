@@ -83,7 +83,8 @@ if __name__ == "__main__":
     # Create test file
     output_file = "/app/test_sample.mat"
     test_password = "12345"
-    # Use a generic machine code for testing
-    test_machine_code = "test-device-12345"
+    # Use empty machine code for testing (will skip validation)
+    # Or you can set specific device ID after you see it in the app
+    test_machine_code = ""  # Empty string will skip machine code validation
     
     create_test_mat_file(output_file, test_password, test_machine_code)
