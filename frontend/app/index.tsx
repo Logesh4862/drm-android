@@ -64,27 +64,28 @@ export default function Index() {
   const getDeviceId = async (): Promise<string> => {
     try {
       if (Platform.OS === 'android') {
-        return await Application.getAndroidId() || 'unknown';
+        const androidId = await Application.getAndroidId();
+        return androidId || `android-${Date.now()}`;
       } else if (Platform.OS === 'ios') {
-        return await Application.getIosIdForVendorAsync() || 'unknown';
+        const iosId = await Application.getIosIdForVendorAsync();
+        return iosId || `ios-${Date.now()}`;
       } else {
-        // For web/other platforms, generate a persistent ID
-        let storedId = await FileSystem.readAsStringAsync(
-          `${FileSystem.documentDirectory}device_id.txt`
-        ).catch(() => null);
-        
-        if (!storedId) {
-          storedId = `web-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-          await FileSystem.writeAsStringAsync(
-            `${FileSystem.documentDirectory}device_id.txt`,
-            storedId
-          );
+        // For web/other platforms, use localStorage or generate ID
+        if (typeof window !== 'undefined' && window.localStorage) {
+          let storedId = window.localStorage.getItem('device_id');
+          if (!storedId) {
+            storedId = `web-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+            window.localStorage.setItem('device_id', storedId);
+          }
+          return storedId;
         }
-        return storedId;
+        // Fallback for non-web platforms
+        return `device-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
       }
     } catch (error) {
       console.error('Error getting device ID:', error);
-      return 'unknown';
+      // Generate a fallback ID
+      return `fallback-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
     }
   };
 
