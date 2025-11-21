@@ -182,8 +182,8 @@ export async function decryptMatFile(
       }
     }
     
-    // Validate machine code
-    if (metadata.machine_code && metadata.machine_code !== deviceId) {
+    // Validate machine code (skip if empty or not provided)
+    if (metadata.machine_code && metadata.machine_code.trim() !== '' && metadata.machine_code !== deviceId) {
       return { success: false, error: 'Device not authorized for this file' };
     }
     
