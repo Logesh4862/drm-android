@@ -73,42 +73,16 @@ function deriveKey(password: string, salt: CryptoJS.lib.WordArray): CryptoJS.lib
 }
 
 /**
- * Decrypt AES-GCM encrypted data
- * Note: crypto-js doesn't support GCM natively, we'll use a workaround
- * For production, consider using Web Crypto API or a library with GCM support
+ * Convert WordArray to Uint8Array
  */
-function decryptAESGCM(
-  ciphertext: Uint8Array,
-  key: CryptoJS.lib.WordArray,
-  iv: CryptoJS.lib.WordArray,
-  tag: Uint8Array
-): string | null {
-  try {
-    // Convert ciphertext to WordArray
-    const ciphertextWords = CryptoJS.lib.WordArray.create(ciphertext as any);
-    
-    // Append tag to ciphertext for GCM verification
-    const tagWords = CryptoJS.lib.WordArray.create(tag as any);
-    const ciphertextWithTag = ciphertextWords.concat(tagWords);
-    
-    // Create cipher params
-    const cipherParams = CryptoJS.lib.CipherParams.create({
-      ciphertext: ciphertextWords
-    });
-    
-    // Decrypt using AES in CTR mode (closest to GCM without authentication)
-    // Note: This is a simplified version. For full GCM support, use Web Crypto API
-    const decrypted = CryptoJS.AES.decrypt(cipherParams, key, {
-      iv: iv,
-      mode: CryptoJS.mode.CTR,
-      padding: CryptoJS.pad.NoPadding
-    });
-    
-    return decrypted.toString(CryptoJS.enc.Utf8);
-  } catch (error) {
-    console.error('Decryption error:', error);
-    return null;
+function wordArrayToUint8Array(wordArray: CryptoJS.lib.WordArray): Uint8Array {
+  const words = wordArray.words;
+  const sigBytes = wordArray.sigBytes;
+  const u8 = new Uint8Array(sigBytes);
+  for (let i = 0; i < sigBytes; i++) {
+    u8[i] = (words[i >>> 2] >>> (24 - (i % 4) * 8)) & 0xff;
   }
+  return u8;
 }
 
 /**
