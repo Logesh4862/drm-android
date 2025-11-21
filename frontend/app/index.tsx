@@ -127,35 +127,96 @@ export default function Index() {
 
       setLoading(true);
       
-      const result = await DocumentPicker.getDocumentAsync({
-        type: '*/*',
-        copyToCacheDirectory: true
-      });
-      
-      if (result.canceled) {
-        setLoading(false);
-        return;
-      }
+      // For web platform, use different approach
+      if (Platform.OS === 'web') {
+        // Create file input element
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = '.mat,application/octet-stream';
+        
+        input.onchange = async (e: any) => {
+          const selectedFile = e.target.files[0];
+          if (!selectedFile) {
+            setLoading(false);
+            return;
+          }
+          
+          // Check if it's a .mat file
+          if (!selectedFile.name.endsWith('.mat')) {
+            Alert.alert('Invalid File', 'Please select a .mat file');
+            setLoading(false);
+            return;
+          }
+          
+          try {
+            // Read file as base64
+            const reader = new FileReader();
+            reader.onload = async (event) => {
+              try {
+                const base64Data = (event.target?.result as string).split(',')[1];
+                
+                // Save to FileSystem
+                const secureUri = `${SECURE_DIR}${selectedFile.name}`;
+                await FileSystem.writeAsStringAsync(secureUri, base64Data, {
+                  encoding: FileSystem.EncodingType.Base64
+                });
+                
+                Alert.alert('Success', 'File imported successfully');
+                await loadMatFiles();
+                setLoading(false);
+              } catch (error) {
+                console.error('Error saving file:', error);
+                Alert.alert('Error', 'Failed to save file');
+                setLoading(false);
+              }
+            };
+            
+            reader.onerror = () => {
+              Alert.alert('Error', 'Failed to read file');
+              setLoading(false);
+            };
+            
+            reader.readAsDataURL(selectedFile);
+          } catch (error) {
+            console.error('Error reading file:', error);
+            Alert.alert('Error', 'Failed to read file');
+            setLoading(false);
+          }
+        };
+        
+        input.click();
+      } else {
+        // Native platform
+        const result = await DocumentPicker.getDocumentAsync({
+          type: '*/*',
+          copyToCacheDirectory: true
+        });
+        
+        if (result.canceled) {
+          setLoading(false);
+          return;
+        }
 
-      const file = result.assets[0];
-      
-      // Check if it's a .mat file
-      if (!file.name.endsWith('.mat')) {
-        Alert.alert('Invalid File', 'Please select a .mat file');
+        const file = result.assets[0];
+        
+        // Check if it's a .mat file
+        if (!file.name.endsWith('.mat')) {
+          Alert.alert('Invalid File', 'Please select a .mat file');
+          setLoading(false);
+          return;
+        }
+        
+        // Copy to secure directory
+        const secureUri = `${SECURE_DIR}${file.name}`;
+        await FileSystem.copyAsync({
+          from: file.uri,
+          to: secureUri
+        });
+        
+        Alert.alert('Success', 'File imported successfully');
+        await loadMatFiles();
         setLoading(false);
-        return;
       }
-      
-      // Copy to secure directory
-      const secureUri = `${SECURE_DIR}${file.name}`;
-      await FileSystem.copyAsync({
-        from: file.uri,
-        to: secureUri
-      });
-      
-      Alert.alert('Success', 'File imported successfully');
-      await loadMatFiles();
-      setLoading(false);
     } catch (error) {
       console.error('Error importing file:', error);
       Alert.alert('Error', 'Failed to import file');
